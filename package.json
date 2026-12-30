@@ -1,0 +1,38 @@
+{
+  "name": "portlens",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k \"vite --host 0.0.0.0\" \"node server/server.js\"",
+    "build": "vite build",
+    "start": "node server/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "latest",
+    "vite": "latest",
+    "typescript": "latest",
+    "react": "latest",
+    "react-dom": "latest",
+    "react-router-dom": "latest",
+    "lucide-react": "latest",
+    "recharts": "latest",
+    "three": "latest",
+    "@react-three/fiber": "latest",
+    "@react-three/drei": "latest",
+    "express": "latest",
+    "cors": "latest",
+    "helmet": "latest",
+    "bcryptjs": "latest",
+    "jsonwebtoken": "latest",
+    "multer": "latest",
+    "xlsx": "latest",
+    "pdfkit": "latest",
+    "concurrently": "latest"
+  },
+  "devDependencies": {
+    "@types/react": "latest",
+    "@types/react-dom": "latest"
+  }
+}

@@ -2,14 +2,14 @@
 // camera, picking, GLB meshes and depth test with the hardware path.
 import * as T from './dependencies/three.js'
 export function softwareRenderer(){
- const domElement=document.createElement('canvas'),ctx=domElement.getContext('2d',{alpha:false})
+ const domElement=document.createElement('canvas'),ctx=domElement.getContext('2d',{alpha:true})
  let w,h,pixels,image,depth
  const proj=new T.Matrix4(),mvp=new T.Matrix4(),normalMatrix=new T.Matrix3()
  const sun=new T.Vector3(-.56,.8,.5).normalize(), face=new T.Vector3()
  let points=new Float32Array(4096)
  const shade=new T.Color()
  function setSize(width,height){
-  const scale=Math.min(1.3,1100/width,750/height)
+  const scale=Math.min(1.3,1500/width,1000/height)
   w=domElement.width=Math.round(width*scale);h=domElement.height=Math.round(height*scale)
   image=ctx.createImageData(w,h);pixels=new Uint32Array(image.data.buffer);depth=new Float32Array(w*h)
  }
@@ -35,31 +35,29 @@ export function softwareRenderer(){
   if(!w||!h)return
   scene.updateMatrixWorld();camera.updateMatrixWorld();proj.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
   depth.fill(2)
-  const horizon=Math.max(0,Math.min(h,h*(.5+camera.matrixWorld.elements[6]*camera.projectionMatrix.elements[5]*.5/Math.max(.01,camera.matrixWorld.elements[5]))))
-  const t=performance.now()*.001
-  for(let y=0;y<h;y++){
-   const sky=y<horizon,f=sky?y/horizon:1-(y-horizon)/(h-horizon)
-   const g=sky?35+80*f:53+44*f+Math.sin(y*.6+t)*3,b=sky?60+90*f:86+39*f
-   const rgb=0xff000000|(b<<16)|(g<<8)|(sky?25+55*f:10+15*f)
-   pixels.fill(rgb,y*w,(y+1)*w)
-   if(!sky)for(let i=0;i<5;i++){
-    const u=y*w+Math.floor((.5+.47*Math.sin(y*54.1+i*12+t*.07))*w)
-    pixels.fill(rgb+0x0a0a09,u,Math.min((y+1)*w,u+2+Math.floor(y/h*18)))
-   }
-  }
+  pixels.fill(0)
+  const frustum=new T.Frustum().setFromProjectionMatrix(proj)
   scene.traverseVisible(obj=>{
-   if(!obj.isMesh||!obj.material?.color)return
+   if(!obj.isMesh||!obj.material?.color||!frustum.intersectsObject(obj))return
    const geo=obj.geometry,pos=geo.attributes.position,norm=geo.attributes.normal,idx=geo.index?.array
    if(points.length<pos.count*3)points=new Float32Array(pos.count*3)
    mvp.multiplyMatrices(proj,obj.matrixWorld);normalMatrix.getNormalMatrix(obj.matrixWorld)
    for(let i=0;i<pos.count;i++)face.fromBufferAttribute(pos,i).applyMatrix4(mvp).set((face.x+1)*w*.5,(1-face.y)*h*.5,face.z).toArray(points,i*3)
    shade.copy(obj.material.color).convertLinearToSRGB()
+   const colors=geo.attributes.color
+   if(colors&&!geo.srgb){
+    geo.srgb=new Uint8ClampedArray(colors.count*3)
+    for(let i=0;i<colors.count;i+=3){
+     shade.fromBufferAttribute(colors,i).convertLinearToSRGB()
+     geo.srgb[i*3]=255*shade.r; geo.srgb[i*3+1]=255*shade.g; geo.srgb[i*3+2]=255*shade.b
+    }
+   }
    const total=idx?idx.length:pos.count
    for(let i=0;i<total;i+=3){
     const a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,c=idx?idx[i+2]:i+2
     const light=norm?Math.max(0,face.fromBufferAttribute(norm,a).applyNormalMatrix(normalMatrix).dot(sun)):.6
-    const k=obj.material.isMeshBasicMaterial?255:142+113*light
-    const rgb=0xff000000|((shade.b*k)<<16)|((shade.g*k)<<8)|(shade.r*k)
+    const basic=obj.material.isMeshBasicMaterial,k=basic?1:.5+.46*light
+    const rgb=colors? (0xff000000|((geo.srgb[a*3+2]*k)<<16)|((geo.srgb[a*3+1]*k)<<8)|(geo.srgb[a*3]*k)):(0xff000000|((shade.b*k*255)<<16)|((shade.g*k*255)<<8)|(shade.r*k*255))
     triangle(3*a,3*b,3*c,rgb)
    }
   })

@@ -1,3 +1,4 @@
+import {practiceRole} from '../../../public/practice.js'
 import {env} from 'cloudflare:workers'
 import {getChatGPTUser} from '../../chatgpt-auth'
 import {apply,newRun,plan,report} from '../../../core/sim'
@@ -6,8 +7,13 @@ const json=(d,status=200)=>Response.json(d,{status,headers:{'cache-control':'pri
 const conflict=()=>json({error:'Another tab updated this shift. Refresh and review the changed plan.'},409)
 async function api(req){
  const user=await getChatGPTUser()
- const owner=user?.userId||(import.meta.env.DEV?'local-preview':null)
- if(!owner)return json({error:'Sign in to your private account.'},401)
+ const identity=user?.userId||(import.meta.env.DEV?'local-preview':null)
+ if(!identity)return json({error:'Sign in to your private account.'},401)
+ const training=req.headers.get('x-portlens-practice')
+ const duty=training===null?null:practiceRole(training)
+ if(training!==null&&!duty)return json({error:'Unknown training profile.'},403)
+ // This namespace cannot address the signed-in account's normal shift.
+ const owner=duty?'training-v1:'+identity:identity
  const db=env.DB,url=new URL(req.url),path=url.searchParams.get('q')
  if(req.method==='GET'&&path==='history'){
   const rows=(await db.prepare('SELECT data FROM ledger WHERE owner=? ORDER BY run DESC,rev DESC LIMIT 300').bind(owner).all()).results.map(r=>JSON.parse(r.data))
@@ -27,7 +33,8 @@ async function api(req){
    const raw=await req.text();if(raw.length>13500)throw Error('Limit imports to 25 calls.')
    const {role,run,...p}=JSON.parse(raw)
    if(run!==s.run||p.version!==s.version)return conflict()
-   action=p.action;next=apply(s,p,role)
+   if(duty&&role!==duty)return json({error:'Select a different training profile.'},403)
+   action=p.action;next=apply(s,p,duty||role)
    if(path==='trial'){
      if(!['gate','crane_status','delay','edit_plan'].includes(action))return json({error:'Unknown scenario.'},400)
      return json({before:report(s).results[2],after:report(next.state).results[2],rows:plan(next.state).rows,version:s.version})

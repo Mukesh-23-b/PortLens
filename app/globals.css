@@ -223,3 +223,33 @@ main{margin:0;padding:0 14px 14px}.miniBrand,#menu{display:block}.miniBrand .bra
 @media(prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important}}
 @media print{.portnav,.mast,footer,.actions,#intro{display:none!important}main{margin:0}.panel,body,*{background:white!important;color:#111!important;box-shadow:none!important;backdrop-filter:none!important}}
 
+
+/* Interactive harbor and training console */
+#scene canvas{position:absolute;inset:0}
+#labels.muted{visibility:hidden}
+.scene-bottom,.scene-zoom{z-index:3}
+.scene-zoom button{border-radius:11px;font-size:17px;line-height:20px;color:#edf6ff!important;background:#081725c9!important;backdrop-filter:blur(12px);border:1px solid #d6ebff47}
+.scene-bottom{padding:35px 20px 19px;align-items:start;pointer-events:none}
+#sceneNav{padding:4px;border-radius:14px;background:#081725cf;border:1px solid #c3dbff40;backdrop-filter:blur(14px);pointer-events:auto}
+#sceneNav button{border:0;border-radius:10px;color:#e1e9f2;background:none}
+#sceneNav button.active{background:#47617a88;color:#fff}
+.scene-tag{font-weight:550;letter-spacing:.1px;padding:6px 10px;border-radius:13px;background:#09172bdd;backdrop-filter:blur(10px);border:1px solid #a5d8ff69}
+#training{position:fixed;z-index:200;inset:0;overflow:auto;display:flex;padding:clamp(14px,4vw,70px);align-items:safe center;justify-content:center;background:linear-gradient(90deg,#04101c3a,#06182e60 50%,#06121bd6),url('/assets/harbor.webp') 42% center/cover;color:#f4f7ff}
+#practiceForm{width:min(475px,100%);padding:clamp(20px,3vw,35px);border-radius:26px;background:linear-gradient(130deg,#293c54bb,#071624ea);border:1px solid #91b0cc65;box-shadow:0 20px 90px #030c1b78;backdrop-filter:blur(27px) saturate(125%);margin-left:auto;margin-right:6vw}
+.trainLogo{font-size:21px;display:flex;align-items:center;gap:10px;font-weight:650}
+.trainLogo span{font-weight:500;font-size:12px;padding:5px 9px;border-radius:7px;background:#74f5de18;color:#85f6e6;margin-left:auto}
+#practiceForm h1{font-size:clamp(24px,3vw,31px);margin:24px 0 9px;letter-spacing:-.85px}
+#practiceForm p{margin:0 0 16px;font-size:14px;line-height:1.48;color:#ccdae8}
+#choices,.trainFields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#choices button{display:block;text-align:left;background:#a6c9f309;border-radius:13px;padding:13px;border:1px solid #f1f9ff29;font-size:13px;color:white}
+#choices button[aria-pressed=true]{background:#7affe21c;border-color:#83e8d9}
+#choices small{display:block;color:#b7cadd;font-size:12px;margin-top:5px}
+.trainFields{margin:20px 0 16px;grid-template-columns:1.45fr 1fr}
+.trainFields label{display:grid;gap:8px;min-width:0;color:#d3e1ed;font-size:13px}
+.trainFields input{width:100%;background:#071c2bc9;padding:12px;border-radius:10px;color:white;border:1px solid #adcee350}
+#practiceForm .join{display:block;background:#97f6e3;color:#072b31;font-size:15px;font-weight:700;border-radius:12px;padding:14px;width:100%}
+#practiceForm #trainingError{color:#ffb8a8}
+#practiceForm a{display:block;margin:17px auto 0;color:#cee0f5;font-size:13px;text-align:center;text-decoration:none}
+.station .trainlink,.trainlink{display:inline-flex;color:#82f0e0;font-size:13px;cursor:pointer;text-decoration:none;white-space:nowrap;padding:8px 0}
+@media(max-width:760px){#practiceForm{margin:auto}#choices button{padding:9px}.scene-zoom{display:flex;gap:3px;top:59px}.scene-bottom{padding:20px 7px 9px}.scene-zoom button{width:30px;padding:3px}.scene-tag{font-size:10px;padding:4px 7px}}
+

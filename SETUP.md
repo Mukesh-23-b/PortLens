@@ -34,3 +34,11 @@ Open the local address printed in the terminal. Keep development mode on your ow
 - The scheduler in `core/sim.js` evaluates candidate berth, crane and gate allocations with resource and timing constraints. It uses rules and search. The command box supports a short set of typed shortcuts.
 - The manager panorama is illustrative. The orbit view uses geometric models, and the unloading view illustrates simulated operations. The site does not stream cameras from a live port.
 - Do not commit local runtime state, environment files or access credentials.
+
+## Demo profiles and 3D controls
+
+Select **Demo login** or open `/?demo=1` on the same host. The hosted site still requires the authorized ChatGPT account. The displayed four-digit codes are public simulation examples. Selecting a tile fills both fields. Choose **Enter demo shift** to start and **Switch demo login** to change roles. Training profiles share a separate practice shift for this account and cannot access the notes vault in the demo UI.
+
+Use **Port view** for the harbor or **Vessels → Aruna → 360° view** to focus a ship. Drag, rotate with the arrow buttons, zoom, hide labels or switch cameras. The 3D scene uses procedurally modeled vessels, lights, cranes and terminal structures with an illustrative skyline. Both rendering paths use the same geometry.
+
+Run `node --test tests/shift.test.mjs tests/portview.test.mjs` for the workflow and rendering checks.

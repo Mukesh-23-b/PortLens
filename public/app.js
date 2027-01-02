@@ -1,3 +1,6 @@
+import {practiceLogin} from './practice.js'
+const trainingMode=new URLSearchParams(location.search).has('demo')
+let trainingPair=null
 let frames,at=-1,previousRole='manager';
 const $=id=>document.getElementById(id), esc=v=>String(v??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])), fmt=n=>{let x=540+Number(n);return String(Math.floor(x/60)%24).padStart(2,'0')+':'+String((x%60+60)%60).padStart(2,'0')}, money=n=>n==null?'Unavailable':new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
 let state,proposal,role='manager',scene,view='approach',current='overview',history,report,filter='',loading=false;
@@ -18,7 +21,7 @@ exitWalk.onclick=()=>$('replay').click()
 $('walk').append(exitWalk)
 $('replay').onclick=async()=>{pause();
  if(at>=0){
-   at=-1;$('walk').hidden=true;$('role').disabled=false;$('role').value=previousRole;$('replay').textContent='Watch demo';$('focus').value='A';
+   at=-1;$('walk').hidden=true;$('role').disabled=trainingMode;$('role').value=previousRole;$('replay').textContent='Watch demo';$('focus').value='A';
    open('overview');await refresh();camera('Aerial');return;
  }
  try{
@@ -101,6 +104,13 @@ $('export').onclick=async()=>{
 };
 function modal(title,fields,fn){pause();$('modalTitle').textContent=title;$('modalError').textContent='';$('modalFields').innerHTML=fields.map(([k,l,t,v,opts])=>'<label>'+esc(l)+(t==='select'?'<select name="'+k+'">'+opts.map(o=>'<option '+(o===v?'selected':'')+'>'+esc(o)+'</option>').join('')+'</select>':t==='textarea'?'<textarea name="'+k+'" required>'+esc(v)+'</textarea>':'<input name="'+k+'" type="'+(['number','optional'].includes(t)?'number':'text')+'" step="any" value="'+esc(v)+'" '+(t==='optional'?'':'required')+'>')+'</label>').join('');$('modal').showModal();$('modalForm').onsubmit=async e=>{e.preventDefault();let f=new FormData($('modalForm')),p={};for(let [k,l,t] of fields)p[k]=t==='number'?Number(f.get(k)):t==='optional'?(f.get(k)===''?null:Number(f.get(k))):f.get(k);let btn=$('modalForm').querySelector('button[type=submit]');btn.disabled=true;try{await fn(p);$('modal').close()}catch(e){$('modalError').textContent=e.message}finally{btn.disabled=false}}}
 $('closeModal').onclick=()=>$('modal').close();
+for(const [title,icon,act] of [
+ ['Rotate left','↶',()=>scene?.rotate(-Math.PI/6)],
+ ['Rotate right','↷',()=>scene?.rotate(Math.PI/6)],
+ ['Toggle markers','◉',()=>$('labels').classList.toggle('muted')]
+]){
+ const button=document.createElement('button');button.title=title;button.setAttribute('aria-label',title);button.textContent=icon;button.onclick=act;$('sceneZoom').append(button)
+}
 function setView(v){view=v;scene?.view(v);$('viewName').textContent=v.toUpperCase();document.querySelectorAll('#sceneNav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v))}
 document.querySelectorAll('#sceneNav button').forEach(b=>b.onclick=()=>setView(b.dataset.view));$('zoomIn').onclick=()=>scene?.zoom(.85);$('zoomOut').onclick=()=>scene?.zoom(1.15);$('resetCamera').onclick=()=>{scene?.reset();setView('approach')};let lastWheel=0;$('viewport').addEventListener('wheel',e=>{if(!scene||$('scene').hidden||view==='approach'&&e.deltaY<0||view==='yard'&&e.deltaY>0)return;e.preventDefault();if(Date.now()-lastWheel<360)return;lastWheel=Date.now();let vs=['approach','harbour','quay','yard'];setView(vs[Math.max(0,Math.min(3,vs.indexOf(view)+(e.deltaY>0?1:-1)))])},{passive:false});
 
@@ -114,7 +124,10 @@ async function api(path,data,quiet=false){
  if(at>=0){if(path==='action'||path==='trial')throw Error('Exit replay first.');return frames[at][path]}
  const role=$('role').value
  const url='/api/terminal?q='+path+(quiet&&state?'&since='+state.run+'-'+state.version:'')
- const r=await fetch(url,{cache:'no-store',...(data?{method:'POST',headers:{'Content-Type':'application/json','X-PortLens':'1'},body:JSON.stringify({...data,role,run:state.run})}:{})})
+ if(trainingMode&&!trainingPair)throw Error('Choose a training profile.')
+ const headers=trainingMode?{'X-PortLens-Practice':trainingPair}:{}
+ if(data)Object.assign(headers,{'Content-Type':'application/json','X-PortLens':'1'})
+ const r=await fetch(url,{cache:'no-store',headers,...(data?{method:'POST',body:JSON.stringify({...data,role,run:state.run})}:{})})
  const a=await r.json()
  if(!r.ok){if(r.status===409){$('modal').close();setTimeout(refresh,200)}throw Error(a.error||'Unable to save changes.')}
  if(a.state){isPreview=a.preview;a.role=role}
@@ -198,7 +211,7 @@ function chart(){
 }
 function resume(id){modal('Confirm inspection clearance',[['reason','Clearance details','text','Equipment and vessel checked']],p=>action('resume',{ship:id,...p}))}
 function home(){
- $('lastUpdate').textContent=at>=0?'Recorded walkthrough':isPreview?'Preview database':state.version===1&&state.run===1?'New shift · Cloud ready':'Saved to cloud'
+ $('lastUpdate').textContent=at>=0?'Recorded walkthrough':trainingMode?'Practice shift':isPreview?'Preview database':state.version===1&&state.run===1?'New shift · Cloud ready':'Saved to cloud'
  $('quick').disabled=$('time').disabled=$('plus').disabled=!manager();$('play').disabled=!manager()&&at<0
  $('air').className='air '+state.weather
  const all=live(),a=all.find(r=>r.berth==='A'),c=state.ships.find(v=>v.berth==='C'),qb=state.cranes.find(c=>c.id==='QB')
@@ -242,7 +255,7 @@ function recommend(){
 }
 animate($('quay'),()=>state,()=>$('focus').value,progress)
 
-setInterval(()=>{if(at<0&&!loading&&!tick&&!document.hidden&&!$('modal').open)refresh(true)},5000)
+setInterval(()=>{if(state&&at<0&&!loading&&!tick&&!document.hidden&&!$('modal').open)refresh(true)},5000)
 
 let selected='', introTimer, trial=null
 function enter(){
@@ -266,9 +279,26 @@ async function boot(){
    const id=e.target.closest('[data-inspect]')?.dataset.inspect
    if(id)inspect(id)
  })
- document.addEventListener('keydown',e=>{if(e.key==='Escape'){enter();document.body.classList.remove('menuOpen')}})
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(!trainingMode||state)){enter();document.body.classList.remove('menuOpen')}})
  $('inbound').onclick=()=>inspect('S1')
  $('printReport').onclick=()=>window.print()
+ const link=document.createElement('a')
+ link.className='trainlink';link.href='/?demo=1';link.textContent=trainingMode?'Switch demo login':'Demo login'
+ document.querySelector('.station').append(link)
+ const bar=document.querySelector('.demoLabel')
+ bar.replaceWith(link.cloneNode(true))
+ if(trainingMode){
+  $('intro').hidden=true;$('app').inert=true
+  practiceLogin(async(duty,pair)=>{
+   trainingPair=pair
+   $('role').value=duty;$('role').disabled=true
+   const result=await api('state')
+   applyResult(result);$('app').inert=false
+   open(({operator:'resources',driver:'fleet',gate:'fleet',maintenance:'resources'})[duty]||'overview')
+   sparkle()
+  })
+  return
+ }
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)$('intro').hidden=true
  else entrance()
  sparkle()
@@ -332,7 +362,7 @@ function extras(){
  const prev=$('privateVessel').value
  $('privateVessel').innerHTML=state.ships.map(v=>`<option value="${esc(v.id)}">${esc(v.name)}</option>`).join('')
  if(calls(prev))$('privateVessel').value=prev
- $('vault').hidden=!manager()
+ $('vault').hidden=trainingMode||!manager()
  if(trial&&trial.version!==state.version){$('result').textContent='Shift changed. Run the scenario again.';trial=null}
 }
 function renderFleet(){
